@@ -1,12 +1,17 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api";
+import { formatStatus } from "../utils/formatters";
 import "./Dashboard.css";
+import Notification from "./Notification";
+import Loader from "./Loader";
 
 const TaskTable = ({ tasks, onUpdate }) => {
   const { token } = useAuth();
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
+  const [notification, setNotification] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const handleEdit = (task) => {
     setEditingId(task.id);
@@ -15,11 +20,19 @@ const TaskTable = ({ tasks, onUpdate }) => {
 
   const handleSave = async () => {
     try {
-      await api.updateTask(token, editingId, editData);
+      const minLoadingTime = new Promise((res) => setTimeout(res, 2000));
+      setLoading(true);
+      const [regRes] = await Promise.all([
+        api.updateTask(token, editingId, editData),
+        minLoadingTime,
+      ]);
       setEditingId(null);
+      setNotification({ type: "info", message: "Task updated successfully!" });
       onUpdate();
     } catch (err) {
-      alert("Update failed");
+      setNotification({ type: "error", message: "Failed to update task." });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -51,7 +64,7 @@ const TaskTable = ({ tasks, onUpdate }) => {
                   }
                 />
               ) : (
-                task.title
+                formatStatus(task.title)
               )}
             </td>
             <td>
@@ -64,7 +77,7 @@ const TaskTable = ({ tasks, onUpdate }) => {
                   }
                 />
               ) : (
-                task.assigned_name || task.assigned_to
+                task.assignee_name || task.assigned_to
               )}
             </td>
             <td>
@@ -81,7 +94,7 @@ const TaskTable = ({ tasks, onUpdate }) => {
                   <option value="completed">Completed</option>
                 </select>
               ) : (
-                task.status
+                formatStatus(task.status)
               )}
             </td>
             <td>
@@ -94,8 +107,10 @@ const TaskTable = ({ tasks, onUpdate }) => {
                     setEditData({ ...editData, due_date: e.target.value })
                   }
                 />
+              ) : task.due_date ? (
+                new Date(task.due_date).toISOString().slice(0, 10)
               ) : (
-                task.due_date
+                ""
               )}
             </td>
             <td>
@@ -123,6 +138,14 @@ const TaskTable = ({ tasks, onUpdate }) => {
           </tr>
         ))}
       </tbody>
+      {loading && <Loader />}
+      {notification && (
+        <Notification
+          type={notification.type}
+          message={notification.message}
+          onClose={() => setNotification(null)}
+        />
+      )}
     </table>
   );
 };

@@ -1,6 +1,7 @@
 import React from "react";
 import { useAuth } from "../context/AuthContext";
 import "./Layout.css";
+import { formatStatus } from "../utils/formatters";
 
 const Layout = ({ children }) => {
   const { user, logout } = useAuth();
@@ -14,7 +15,7 @@ const Layout = ({ children }) => {
             {user ? (
               <>
                 <span>
-                  Welcome, {user.name} ({user.role})
+                  Welcome, {user.name} ({formatStatus(user.role)})
                 </span>
                 <button onClick={logout} className="logout-btn">
                   Logout
